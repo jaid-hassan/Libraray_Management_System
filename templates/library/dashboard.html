@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}My dashboard · OpenShelf{% endblock %}
+
+{% block content %}
+<div class="dash-head">
+  <div>
+    <h1>Hello, {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">Membership <b>{{ user.profile.membership_id }}</b> · joined {{ user.date_joined|date:"M Y" }}</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'library:catalog' %}">+ Borrow a book</a>
+</div>
+
+<div class="stats">
+  <div class="stat card"><span class="stat-n">{{ stats.active }}</span><span class="stat-l">Books on loan</span></div>
+  <div class="stat card"><span class="stat-n">{{ max_loans }}</span><span class="stat-l">Borrow limit</span></div>
+  <div class="stat card"><span class="stat-n{% if stats.overdue %} text-red{% endif %}">{{ stats.overdue }}</span><span class="stat-l">Overdue</span></div>
+  <div class="stat card"><span class="stat-n{% if stats.unpaid %} text-red{% endif %}">{{ stats.unpaid|taka }}</span><span class="stat-l">Unpaid fines</span></div>
+</div>
+
+<section class="card section-card">
+  <div class="card-head">
+    <h2>Currently borrowed</h2>
+    <span class="muted-sm">Return within {{ LOAN_PERIOD_DAYS }} days to avoid fines</span>
+  </div>
+  {% if active_loans %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th><th>Fine</th><th class="actions"></th></tr>
+      </thead>
+      <tbody>
+        {% for r in active_loans %}
+        <tr>
+          <td>
+            <a class="t-link" href="{% url 'library:book_detail' r.book.pk %}"><b>{{ r.book.title }}</b></a>
+            <div class="muted-sm">{{ r.book.author }}</div>
+          </td>
+          <td>{{ r.issued_on|date:"d M Y" }}</td>
+          <td>{{ r.due_date|date:"d M Y" }}</td>
+          <td>
+            {% if r.is_overdue %}
+              <span class="badge badge-red">{{ r.days_overdue }} day{{ r.days_overdue|pluralize }} overdue</span>
+            {% elif r.days_left <= 3 %}
+              <span class="badge badge-amber">Due in {{ r.days_left }} day{{ r.days_left|pluralize }}</span>
+            {% else %}
+              <span class="badge badge-green">{{ r.days_left }} days left</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.is_overdue %}<span class="text-red fw-600">{{ r.current_fine|taka }}</span>{% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="actions">
+            <form method="post" action="{% url 'library:book_return' r.pk %}"
+                  onsubmit="return confirm('Return “{{ r.book.title }}”?{% if r.is_overdue %} A fine of {{ r.current_fine|taka }} will be added to your account.{% endif %}')">
+              {% csrf_token %}
+              <button class="btn btn-ghost btn-sm" type="submit">Return</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body empty-state">
+    <p>You have no books on loan right now.</p>
+    <a class="btn btn-primary" href="{% url 'library:catalog' %}">Browse the catalogue</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card section-card">
+  <div class="card-head"><h2>History &amp; fines</h2></div>
+  {% if history %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Book</th><th>Loan period</th><th>Fine</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in history %}
+        <tr>
+          <td>
+            <a class="t-link" href="{% url 'library:book_detail' r.book.pk %}"><b>{{ r.book.title }}</b></a>
+            <div class="muted-sm">{{ r.book.author }}</div>
+          </td>
+          <td>{{ r.issued_on|date:"d M" }} – {{ r.returned_on|date:"d M Y" }}</td>
+          <td>{% if r.fine_amount > 0 %}{{ r.fine_amount|taka }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td>
+            {% if r.fine_amount > 0 %}
+              {% if r.fine_paid %}<span class="badge badge-blue">Fine paid</span>
+              {% else %}<span class="badge badge-red">Fine unpaid</span>{% endif %}
+            {% else %}
+              <span class="badge badge-green">On time</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body empty-state"><p>No borrowing history yet — your returned books will appear here.</p></div>
+  {% endif %}
+</section>
+
+{% if stats.unpaid %}
+<div class="alert alert-info">
+  Outstanding fines of <b>{{ stats.unpaid|taka }}</b> are payable at the circulation
+  desk during opening hours.
+</div>
+{% endif %}
+{% endblock %}

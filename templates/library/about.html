@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}About · OpenShelf{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>About OpenShelf</h1>
+  <p class="muted">A modern, self-service library for readers of every age.</p>
+</div>
+
+<div class="about-grid">
+  <section class="card card-body about-main">
+    <h2>Our library</h2>
+    <p>OpenShelf is a community lending library that brings its entire catalogue online.
+      Members can search and browse books from home, borrow them with one click, and keep
+      track of every loan, due date and fine from a personal dashboard — no paper cards,
+      no queues.</p>
+
+    <h2>Membership rules</h2>
+    <ul class="rule-list">
+      <li>Registration is <b>free</b> and instant — every account receives a unique membership ID.</li>
+      <li>You may hold up to <b>{{ MAX_ACTIVE_LOANS }} books</b> at the same time.</li>
+      <li>Each loan lasts <b>{{ LOAN_PERIOD_DAYS }} days</b> from the day you borrow.</li>
+      <li>Late returns cost <b>৳{{ FINE_PER_DAY }} per day</b>, calculated automatically when
+        you return the book. Pay fines at the circulation desk.</li>
+    </ul>
+
+    <h2>Opening hours</h2>
+    <ul class="rule-list">
+      <li>Saturday – Thursday: <b>9:00 AM – 8:00 PM</b></li>
+      <li>Friday: <b>3:00 PM – 8:00 PM</b></li>
+    </ul>
+  </section>
+
+  <aside class="card card-body about-side">
+    <h3>Under the hood</h3>
+    <p class="muted-sm-block">This Library Management System is a standard full-stack  project:</p>
+    <div class="stack-list">
+      <span class="tag">Python</span>
+      <span class="tag">Django</span>
+      <span class="tag">MySQL</span>
+      <span class="tag">HTML · CSS</span>
+    </div>
+    <h3>Features</h3>
+    <ul class="rule-list small">
+      <li>Full-text catalogue search with filters</li>
+      <li>One-click borrowing &amp; returns</li>
+      <li>Automatic fine calculation</li>
+      <li>Member dashboard with loan history</li>
+      <li>Librarian panel: books, categories, members, loans &amp; fines</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

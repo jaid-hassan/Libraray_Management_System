@@ -1,0 +1,52 @@
+{% extends "library/staff/base_staff.html" %}
+{% block title %}Categories · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>Categories</h1>
+    <p class="muted">Group the shelves so members can browse by interest.</p>
+  </div>
+</div>
+
+<div class="two-col two-col-narrow">
+  <section class="card card-body">
+    <h2 class="card-h">Add a category</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "library/_form.html" %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Add category</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    {% if categories %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Description</th><th>Books</th><th class="actions"></th></tr></thead>
+        <tbody>
+        {% for c in categories %}
+          <tr>
+            <td><b>{{ c.name }}</b></td>
+            <td class="muted-sm">{{ c.description|truncatewords:12|default:"—" }}</td>
+            <td><span class="tag">{{ c.book_count }}</span></td>
+            <td class="actions">
+              <form method="post" action="{% url 'library:staff_category_delete' c.pk %}"
+                    onsubmit="return confirm('Delete “{{ c.name }}”? Its books will become uncategorised.')">
+                {% csrf_token %}
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body empty-state"><p>No categories yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

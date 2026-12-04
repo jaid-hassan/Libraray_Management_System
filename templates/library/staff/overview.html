@@ -1,0 +1,89 @@
+{% extends "library/staff/base_staff.html" %}
+{% load library_extras humanize %}
+{% block title %}Librarian Overview · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="muted">Everything happening in the library today.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'library:staff_book_add' %}">+ Add a book</a>
+</div>
+
+<div class="stats stats-3">
+  <div class="stat card"><span class="stat-n">{{ stats.titles }}</span><span class="stat-l">Titles / {{ stats.copies }} copies</span></div>
+  <div class="stat card"><span class="stat-n">{{ stats.on_loan }}</span><span class="stat-l">Books on loan</span></div>
+  <div class="stat card"><span class="stat-n{% if stats.overdue %} text-red{% endif %}">{{ stats.overdue }}</span><span class="stat-l">Overdue loans</span></div>
+  <div class="stat card"><span class="stat-n">{{ stats.members }}</span><span class="stat-l">Members</span></div>
+  <div class="stat card"><span class="stat-n{% if stats.fines_due %} text-red{% endif %}">{{ stats.fines_due|taka }}</span><span class="stat-l">Unpaid fines</span></div>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <div class="card-head"><h2>Recent activity</h2><a class="link" href="{% url 'library:staff_history' %}">History →</a></div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Book</th><th>Member</th><th>When</th><th>State</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+          <tr>
+            <td><a class="t-link" href="{% url 'library:book_detail' r.book.pk %}"><b>{{ r.book.title }}</b></a></td>
+            <td>{{ r.member.username }}</td>
+            <td class="muted-sm">{{ r.issued_on|naturaltime }}</td>
+            <td>
+              {% if r.is_returned %}<span class="badge badge-green">Returned</span>
+              {% elif r.is_overdue %}<span class="badge badge-red">Overdue</span>
+              {% else %}<span class="badge badge-blue">On loan</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="card-body empty-state"><p>No loans recorded yet.</p></div>
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Needs attention</h2><a class="link" href="{% url 'library:staff_loans' %}?show=overdue">All overdue →</a></div>
+      {% if overdue_loans %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Book</th><th>Member</th><th>Overdue</th></tr></thead>
+          <tbody>
+          {% for r in overdue_loans %}
+            <tr>
+              <td><b>{{ r.book.title }}</b></td>
+              <td>{{ r.member.username }}</td>
+              <td><span class="badge badge-red">{{ r.days_overdue }} day{{ r.days_overdue|pluralize }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="card-body empty-state"><p>Nothing overdue. 🎉</p></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Most borrowed books</h2></div>
+      <div class="card-body">
+        {% for b in top_books %}
+        <div class="bar-row">
+          <div class="bar-label" title="{{ b.title }}">{{ b.title }}</div>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ b.pct }}%"></div></div>
+          <div class="bar-n">{{ b.n }}</div>
+        </div>
+        {% empty %}
+        <p class="empty-state">No borrowing data yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

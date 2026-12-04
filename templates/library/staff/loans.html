@@ -1,0 +1,61 @@
+{% extends "library/staff/base_staff.html" %}
+{% load library_extras %}
+{% block title %}Active Loans · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>Active loans</h1>
+    <p class="muted">{{ loans|length }} book{{ loans|length|pluralize }} currently out.</p>
+  </div>
+  <div class="filter-tabs">
+    <a class="chip{% if not show %} chip-on{% endif %}" href="{% url 'library:staff_loans' %}">All</a>
+    <a class="chip{% if show == 'overdue' %} chip-on{% endif %}" href="{% url 'library:staff_loans' %}?show=overdue">Overdue only</a>
+  </div>
+</div>
+
+<section class="card">
+  {% if loans %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Status</th><th>Accrued fine</th><th class="actions"></th></tr>
+      </thead>
+      <tbody>
+        {% for r in loans %}
+        <tr>
+          <td><a class="t-link" href="{% url 'library:book_detail' r.book.pk %}"><b>{{ r.book.title }}</b></a>
+            <div class="muted-sm">{{ r.book.author }}</div></td>
+          <td>
+            <b>{{ r.member.get_full_name|default:r.member.username }}</b>
+            <div class="muted-sm">{{ r.member.profile.membership_id }}</div>
+          </td>
+          <td>{{ r.issued_on|date:"d M Y" }}</td>
+          <td>{{ r.due_date|date:"d M Y" }}</td>
+          <td>
+            {% if r.is_overdue %}
+              <span class="badge badge-red">{{ r.days_overdue }} day{{ r.days_overdue|pluralize }} overdue</span>
+            {% elif r.days_left <= 3 %}
+              <span class="badge badge-amber">Due in {{ r.days_left }} day{{ r.days_left|pluralize }}</span>
+            {% else %}
+              <span class="badge badge-green">{{ r.days_left }} days left</span>
+            {% endif %}
+          </td>
+          <td>{% if r.is_overdue %}<span class="text-red fw-600">{{ r.current_fine|taka }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="actions">
+            <form method="post" action="{% url 'library:staff_return' r.pk %}"
+                  onsubmit="return confirm('Mark “{{ r.book.title }}” as returned by {{ r.member.username }}?')">
+              {% csrf_token %}
+              <button class="btn btn-primary btn-sm" type="submit">Process return</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body empty-state"><p>No active loans{% if show == 'overdue' %} overdue{% endif %}. 📚</p></div>
+  {% endif %}
+</section>
+{% endblock %}

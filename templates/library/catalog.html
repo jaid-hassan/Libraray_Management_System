@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Catalog · OpenShelf{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>{% if category %}{{ category.name }}{% else %}Catalog{% endif %}</h1>
+  {% if category %}<p class="muted">{{ category.description }}</p>{% endif %}
+</div>
+
+<form class="toolbar card" method="get">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="Search by title, author or ISBN…">
+
+  <select class="input select" name="category">
+    <option value="">All categories</option>
+    {% for c in categories %}
+      <option value="{{ c.pk }}" {% if c.pk|stringformat:"i" == cat %}selected{% endif %}>{{ c.name }} ({{ c.book_count }})</option>
+    {% endfor %}
+  </select>
+
+  <select class="input select" name="sort">
+    <option value="title" {% if sort == "title" %}selected{% endif %}>Title A–Z</option>
+    <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest first</option>
+    <option value="popular" {% if sort == "popular" %}selected{% endif %}>Most borrowed</option>
+    <option value="year" {% if sort == "year" %}selected{% endif %}>Publication year</option>
+  </select>
+
+  <label class="check">
+    <input class="checkbox" type="checkbox" name="available" value="1" {% if available_only %}checked{% endif %}>
+    Available now
+  </label>
+
+  <button class="btn btn-primary" type="submit">Filter</button>
+  <a class="btn btn-ghost" href="{% url 'library:catalog' %}">Reset</a>
+</form>
+
+<p class="results-meta">
+  {% if page_obj.paginator.count %}{{ page_obj.paginator.count }}{% else %}No{% endif %}
+  title{{ page_obj.paginator.count|pluralize }}
+  {% if q %}matching “<b>{{ q }}</b>”{% endif %}
+  {% if category %} in {{ category.name }}{% endif %}
+</p>
+
+{% if page_obj %}
+  <div class="grid-books">
+    {% for book in page_obj %}
+      {% include "library/_book_card.html" %}
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">← Previous</a>
+    {% endif %}
+    <span class="pager-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Next →</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+{% else %}
+  <div class="card card-body empty-state">
+    <p>No books match your filters.</p>
+    <a class="btn btn-primary" href="{% url 'library:catalog' %}">Clear filters</a>
+  </div>
+{% endif %}
+{% endblock %}

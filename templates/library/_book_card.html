@@ -1,0 +1,21 @@
+{% load library_extras %}
+<article class="book-card">
+  <a href="{% url 'library:book_detail' book.pk %}" class="cover" style="background: {{ book.title|cover_style }}">
+    {% if book.cover %}<img src="{{ book.cover.url }}" alt="Cover of {{ book.title }}">{% endif %}
+    <span class="cover-init">{{ book.title|initials }}</span>
+    <span class="cover-title">{{ book.title }}</span>
+    <span class="cover-author">{{ book.author }}</span>
+  </a>
+  <div class="book-info">
+    <a class="book-title" href="{% url 'library:book_detail' book.pk %}" title="{{ book.title }}">{{ book.title }}</a>
+    <div class="book-author">by {{ book.author }}</div>
+    <div class="book-meta">
+      <span class="tag">{{ book.category.name|default:"General" }}</span>
+      {% if book.is_available %}
+        <span class="avail ok">{{ book.available_copies }} available</span>
+      {% else %}
+        <span class="avail out">On loan</span>
+      {% endif %}
+    </div>
+  </div>
+</article>

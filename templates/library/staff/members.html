@@ -1,0 +1,53 @@
+{% extends "library/staff/base_staff.html" %}
+{% load library_extras %}
+{% block title %}Members · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>Members</h1>
+    <p class="muted">{{ members|length }} registered member{{ members|length|pluralize }}.</p>
+  </div>
+</div>
+
+<form class="toolbar card" method="get">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="Search by name, username, email or membership ID…">
+  <button class="btn btn-primary" type="submit">Search</button>
+  {% if q %}<a class="btn btn-ghost" href="{% url 'library:staff_members' %}">Reset</a>{% endif %}
+</form>
+
+<section class="card">
+  {% if members %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Member</th><th>Membership ID</th><th>Contact</th><th>Joined</th><th>On loan</th><th>Unpaid fines</th></tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td>
+            <div class="member-cell">
+              <span class="avatar avatar-sm">{{ m.first_name|default:m.username|first_char }}</span>
+              <div><b>{{ m.get_full_name|default:m.username }}</b>
+                <div class="muted-sm">@{{ m.username }}</div></div>
+            </div>
+          </td>
+          <td class="muted-sm">{{ m.profile.membership_id }}</td>
+          <td>
+            <div class="muted-sm">{{ m.email|default:"—" }}</div>
+            <div class="muted-sm">{{ m.profile.phone|default:"" }}</div>
+          </td>
+          <td>{{ m.date_joined|date:"d M Y" }}</td>
+          <td>{% if m.loans_out %}<span class="badge badge-blue">{{ m.loans_out }} book{{ m.loans_out|pluralize }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td>{% if m.fines_due %}<span class="text-red fw-600">{{ m.fines_due|taka }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body empty-state"><p>No members found{% if q %} for “{{ q }}”{% endif %}.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

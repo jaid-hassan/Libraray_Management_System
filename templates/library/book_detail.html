@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}{{ book.title }} · OpenShelf{% endblock %}
+
+{% block content %}
+<div class="detail">
+  <div class="detail-cover">
+    <div class="cover cover-lg" style="background: {{ book.title|cover_style }}">
+      {% if book.cover %}<img src="{{ book.cover.url }}" alt="Cover of {{ book.title }}">{% endif %}
+      <span class="cover-init">{{ book.title|initials }}</span>
+      <span class="cover-title">{{ book.title }}</span>
+      <span class="cover-author">{{ book.author }}</span>
+    </div>
+  </div>
+
+  <div class="detail-info">
+    <span class="tag">{{ book.category.name|default:"General" }}</span>
+    <h1>{{ book.title }}</h1>
+    <p class="byline">by <b>{{ book.author }}</b></p>
+
+    <p class="avail-line">
+      {% if book.is_available %}
+        <span class="badge badge-green">● {{ book.available_copies }} of {{ book.total_copies }} copies available</span>
+      {% else %}
+        <span class="badge badge-gray">● All {{ book.total_copies }} copies currently on loan</span>
+      {% endif %}
+    </p>
+
+    {% if book.description %}<p class="desc">{{ book.description }}</p>{% endif %}
+
+    <dl class="meta-grid card">
+      <div><dt>ISBN</dt><dd>{{ book.isbn }}</dd></div>
+      <div><dt>Publisher</dt><dd>{{ book.publisher|default:"—" }}</dd></div>
+      <div><dt>Published</dt><dd>{{ book.published_year|default:"—" }}</dd></div>
+      <div><dt>Pages</dt><dd>{{ book.pages|default:"—" }}</dd></div>
+      <div><dt>Edition</dt><dd>{{ book.edition|default:"—" }}</dd></div>
+      <div><dt>Language</dt><dd>{{ book.language }}</dd></div>
+    </dl>
+
+    <div class="detail-actions">
+      {% if user.is_authenticated %}
+        {% if already_borrowed %}
+          <span class="badge badge-blue">You have this book — due {{ active_record.due_date|date:"d M Y" }}</span>
+          <a class="btn btn-ghost" href="{% url 'library:dashboard' %}">Open my dashboard</a>
+        {% elif at_limit %}
+          <span class="badge badge-amber">Borrowing limit reached ({{ max_loans }} books)</span>
+          <a class="btn btn-ghost" href="{% url 'library:dashboard' %}">Manage my loans</a>
+        {% elif not book.is_available %}
+          <button class="btn btn-primary" type="button" disabled>Currently unavailable</button>
+          <span class="hint">Check back when a copy is returned.</span>
+        {% else %}
+          <form method="post" action="{% url 'library:book_borrow' book.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-primary" type="submit">Borrow this book</button>
+            <span class="hint">Due back in {{ loan_days }} days</span>
+          </form>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'login' %}?next={{ request.path }}">Log in to borrow</a>
+        <a class="btn btn-ghost" href="{% url 'library:register' %}">Create a free account</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if related %}
+<section class="section">
+  <div class="section-head">
+    <h2>More in {{ book.category.name }}</h2>
+    <a class="link" href="{% url 'library:catalog' %}?category={{ book.category.pk }}">View all →</a>
+  </div>
+  <div class="grid-books">
+    {% for book in related %}
+      {% include "library/_book_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

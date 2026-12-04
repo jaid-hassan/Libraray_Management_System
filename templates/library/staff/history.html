@@ -1,0 +1,75 @@
+{% extends "library/staff/base_staff.html" %}
+{% load library_extras %}
+{% block title %}History & Fines · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>History &amp; fines</h1>
+    <p class="muted">All completed loans and their fine status.</p>
+  </div>
+  <div class="filter-tabs">
+    <a class="chip{% if not unpaid_only %} chip-on{% endif %}" href="{% url 'library:staff_history' %}">All</a>
+    <a class="chip{% if unpaid_only %} chip-on{% endif %}" href="{% url 'library:staff_history' %}?unpaid=1">Unpaid fines</a>
+  </div>
+</div>
+
+<section class="card">
+  {% if page_obj %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Book</th><th>Member</th><th>Loan period</th><th>Returned</th><th>Fine</th><th>Payment</th><th class="actions"></th></tr>
+      </thead>
+      <tbody>
+        {% for r in page_obj %}
+        <tr>
+          <td><a class="t-link" href="{% url 'library:book_detail' r.book.pk %}"><b>{{ r.book.title }}</b></a></td>
+          <td>
+            <b>{{ r.member.get_full_name|default:r.member.username }}</b>
+            <div class="muted-sm">{{ r.member.profile.membership_id }}</div>
+          </td>
+          <td>{{ r.issued_on|date:"d M" }} – due {{ r.due_date|date:"d M Y" }}</td>
+          <td>
+            {{ r.returned_on|date:"d M Y" }}
+            {% if r.days_overdue %}<div class="muted-sm">{{ r.days_overdue }} day{{ r.days_overdue|pluralize }} late</div>{% endif %}
+          </td>
+          <td>{% if r.fine_amount > 0 %}<span class="fw-600">{{ r.fine_amount|taka }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td>
+            {% if r.fine_amount > 0 %}
+              {% if r.fine_paid %}<span class="badge badge-green">Paid</span>
+              {% else %}<span class="badge badge-red">Unpaid</span>{% endif %}
+            {% else %}
+              <span class="badge badge-gray">No fine</span>
+            {% endif %}
+          </td>
+          <td class="actions">
+            {% if r.fine_amount > 0 and not r.fine_paid %}
+            <form method="post" action="{% url 'library:staff_fine_paid' r.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-ghost btn-sm" type="submit">Mark paid</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pager">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.previous_page_number }}{% if unpaid_only %}&unpaid=1{% endif %}">← Previous</a>
+    {% endif %}
+    <span class="pager-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.next_page_number }}{% if unpaid_only %}&unpaid=1{% endif %}">Next →</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="card-body empty-state"><p>Nothing here yet{% if unpaid_only %} — no unpaid fines{% endif %}.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

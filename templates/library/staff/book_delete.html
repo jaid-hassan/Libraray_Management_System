@@ -1,0 +1,19 @@
+{% extends "library/staff/base_staff.html" %}
+{% block title %}Delete {{ book.title }} · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head"><h1>Delete book</h1></div>
+
+<section class="card card-body confirm-card">
+  <p class="confirm-msg">Are you sure you want to remove
+    <b>“{{ book.title }}”</b> by {{ book.author }} from the catalogue?</p>
+  <p class="muted">This also deletes its borrowing history. This action cannot be undone.</p>
+  <div class="form-actions">
+    <form method="post">
+      {% csrf_token %}
+      <button class="btn btn-danger-solid" type="submit">Yes, delete it</button>
+      <a class="btn btn-ghost" href="{% url 'library:staff_books' %}">Cancel</a>
+    </form>
+  </div>
+</section>
+{% endblock %}

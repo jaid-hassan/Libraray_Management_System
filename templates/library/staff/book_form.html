@@ -1,0 +1,23 @@
+{% extends "library/staff/base_staff.html" %}
+{% block title %}{% if is_edit %}Edit {{ book.title }}{% else %}Add a Book{% endif %} · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>{% if is_edit %}Edit book{% else %}Add a book{% endif %}</h1>
+    {% if is_edit %}<p class="muted">“{{ book.title }}” — {{ book.available_copies }} of {{ book.total_copies }} copies on the shelf.</p>{% endif %}
+  </div>
+  <a class="btn btn-ghost" href="{% url 'library:staff_books' %}">← Back to books</a>
+</div>
+
+<section class="card card-body form-card">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "library/_form.html" %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{% if is_edit %}Save changes{% else %}Add to catalogue{% endif %}</button>
+      <a class="btn btn-ghost" href="{% url 'library:staff_books' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

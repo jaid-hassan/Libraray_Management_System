@@ -1,0 +1,69 @@
+{% extends "library/staff/base_staff.html" %}
+{% load library_extras %}
+{% block title %}Manage Books · OpenShelf{% endblock %}
+
+{% block staff %}
+<div class="panel-head">
+  <div>
+    <h1>Books</h1>
+    <p class="muted">{{ page_obj.paginator.count }} title{{ page_obj.paginator.count|pluralize }} in the catalogue.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'library:staff_book_add' %}">+ Add a book</a>
+</div>
+
+<form class="toolbar card" method="get">
+  <input class="input grow" type="search" name="q" value="{{ q }}" placeholder="Search by title, author or ISBN…">
+  <button class="btn btn-primary" type="submit">Search</button>
+  {% if q %}<a class="btn btn-ghost" href="{% url 'library:staff_books' %}">Reset</a>{% endif %}
+</form>
+
+<section class="card">
+  {% if page_obj %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Title</th><th>Category</th><th>ISBN</th><th>Copies</th><th>Status</th><th class="actions">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for book in page_obj %}
+        <tr>
+          <td>
+            <a class="t-link" href="{% url 'library:book_detail' book.pk %}"><b>{{ book.title }}</b></a>
+            <div class="muted-sm">{{ book.author }}</div>
+          </td>
+          <td><span class="tag">{{ book.category.name|default:"—" }}</span></td>
+          <td class="muted-sm">{{ book.isbn }}</td>
+          <td>{{ book.available_copies }} / {{ book.total_copies }}</td>
+          <td>
+            {% if book.is_available %}<span class="badge badge-green">In stock</span>
+            {% else %}<span class="badge badge-amber">All out</span>{% endif %}
+          </td>
+          <td class="actions">
+            <a class="btn btn-ghost btn-sm" href="{% url 'library:staff_book_edit' book.pk %}">Edit</a>
+            <a class="btn btn-danger btn-sm" href="{% url 'library:staff_book_delete' book.pk %}">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pager">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">← Previous</a>
+    {% endif %}
+    <span class="pager-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">Next →</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="card-body empty-state">
+    <p>No books found{% if q %} for “{{ q }}”{% endif %}.</p>
+    <a class="btn btn-primary" href="{% url 'library:staff_book_add' %}">Add the first book</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
